@@ -1,6 +1,6 @@
 import streamlit as st
 import database as db
-from datetime import datetime,timedelta
+from datetime import datetime, timedelta
 import pandas as pd
 import time
 import random
@@ -53,10 +53,18 @@ st.markdown("""
 db.init_db()
 
 # --- HELPERS ---
+
+def get_current_time():
+    # This function fixes the timezone issue when deploying to cloud servers.
+    # Servers usually run on UTC time, so we manually add 5 hours and 30 minutes 
+    # to convert it to Indian Standard Time.
+    return datetime.utcnow() + timedelta(hours=5, minutes=30)
+
 def get_greeting_data():
     # Check the current hour to return a time-appropriate greeting and 
     # a corresponding banner image URL for the dashboard header.
-    hour = get_current_time()().hour
+    # We use our custom time function here to ensure the greeting matches local IST.
+    hour = get_current_time().hour
     if 5 <= hour < 12:
         return "Good Morning ☀️", "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1600&q=80"
     elif 12 <= hour < 17:
@@ -73,10 +81,6 @@ def get_fun_fact():
         "🐙 Octopuses have three hearts."
     ]
     return random.choice(facts)
-
-def get_current_time():
-    # Get UTC time and add 5 hours 30 minutes for IST
-    return datetime.utcnow() + timedelta(hours=5, minutes=30)
 
 # --- SIDEBAR ---
 with st.sidebar:
@@ -111,7 +115,8 @@ with st.sidebar:
     with st.popover("⚡ Quick Task"):
         t_name = st.text_input("What needs doing?")
         if st.button("Add Task"):
-            db.add_task(t_name, "Inbox", "To Do", datetime.today(), "Medium")
+            # We use get_current_time() to ensure the task date is recorded in IST
+            db.add_task(t_name, "Inbox", "To Do", get_current_time(), "Medium")
             st.success("Added!")
             st.rerun()
 
@@ -146,6 +151,7 @@ if selected == "Dashboard":
     with c1:
         with st.container():
             st.markdown("##### 🕰️ Time")
+            # Display the clock in IST
             st.title(get_current_time().strftime("%I:%M"))
     with c2:
         with st.container():
@@ -169,9 +175,9 @@ if selected == "Dashboard":
         
         # --- FIXED HABIT LOGIC (Single Checkbox) ---
         # We fetch the list of habits and their status for the selected date.
-        # We then iterate through them to render checkboxes.
+        # We default the date picker to the current IST date.
         habits = db.get_habit_list()
-        date_sel = st.date_input("Date", datetime.today(), label_visibility="collapsed")
+        date_sel = st.date_input("Date", get_current_time(), label_visibility="collapsed")
         daily = db.get_daily_habits(date_sel)
         
         with st.container():
@@ -271,7 +277,8 @@ elif selected == "Library":
             submitted = st.form_submit_button("Save")
             if submitted:
                 final_img = b_url if b_url else "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600&q=80"
-                db.add_media_log(b_title, "Book", 5, "", datetime.today(), final_img)
+                # Record the book entry time in IST
+                db.add_media_log(b_title, "Book", 5, "", get_current_time(), final_img)
                 st.rerun()
     logs = db.get_media_logs()
     if not logs.empty:
@@ -285,5 +292,4 @@ elif selected == "Library":
                     # Custom HTML for consistent book cover sizing
                     st.markdown(f'<img src="{img_src}" style="width:100%; height:200px; object-fit:cover; border-radius:10px; margin-bottom:10px;">', unsafe_allow_html=True)
                     st.write(f"**{row['title']}**")
-
                     st.caption("⭐⭐⭐⭐⭐")
