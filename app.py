@@ -1,6 +1,6 @@
 import streamlit as st
 import database as db
-from datetime import datetime
+from datetime import datetime,timedelta
 import pandas as pd
 import time
 import random
@@ -56,7 +56,7 @@ db.init_db()
 def get_greeting_data():
     # Check the current hour to return a time-appropriate greeting and 
     # a corresponding banner image URL for the dashboard header.
-    hour = datetime.now().hour
+    hour = get_current_time()().hour
     if 5 <= hour < 12:
         return "Good Morning ☀️", "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1600&q=80"
     elif 12 <= hour < 17:
@@ -73,6 +73,10 @@ def get_fun_fact():
         "🐙 Octopuses have three hearts."
     ]
     return random.choice(facts)
+
+def get_current_time():
+    # Get UTC time and add 5 hours 30 minutes for IST
+    return datetime.utcnow() + timedelta(hours=5, minutes=30)
 
 # --- SIDEBAR ---
 with st.sidebar:
@@ -133,7 +137,7 @@ if selected == "Dashboard":
         box-shadow: 0 4px 10px rgba(0,0,0,0.1);
     ">
         <h1 style="color: white; margin: 0; font-size: 3em; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">{greeting}</h1>
-        <p style="font-size: 1.2em; margin-top: 10px; opacity: 0.9;">It's <b>{datetime.now().strftime('%A, %d %B')}</b> • {get_fun_fact()}</p>
+        <p style="font-size: 1.2em; margin-top: 10px; opacity: 0.9;">It's <b>{get_current_time().strftime('%A, %d %B')}</b> • {get_fun_fact()}</p>
     </div>
     """, unsafe_allow_html=True)
     
@@ -142,7 +146,7 @@ if selected == "Dashboard":
     with c1:
         with st.container():
             st.markdown("##### 🕰️ Time")
-            st.title(datetime.now().strftime("%I:%M"))
+            st.title(get_current_time().strftime("%I:%M"))
     with c2:
         with st.container():
             st.markdown("##### 💧 Hydration")
@@ -281,4 +285,5 @@ elif selected == "Library":
                     # Custom HTML for consistent book cover sizing
                     st.markdown(f'<img src="{img_src}" style="width:100%; height:200px; object-fit:cover; border-radius:10px; margin-bottom:10px;">', unsafe_allow_html=True)
                     st.write(f"**{row['title']}**")
+
                     st.caption("⭐⭐⭐⭐⭐")
